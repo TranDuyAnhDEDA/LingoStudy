@@ -142,13 +142,14 @@ fun ProfileScreen(
         containerColor = Color.Transparent,
         bottomBar = {
             LingoBottomNav(
-                selectedIndex = 3,
+                selectedIndex = 4,
                 onItemSelected = { index ->
                     when (index) {
                         0 -> onNavigate("home")
                         1 -> onNavigate("learn")
-                        2 -> onNavigate("dictionary")
-                        3 -> onNavigate("me")
+                        2 -> onNavigate("video")
+                        3 -> onNavigate("dictionary")
+                        4 -> onNavigate("me")
                     }
                 }
             )

@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mystudyapp.ui.theme.LingoBlue
@@ -93,6 +95,7 @@ fun LingoBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
     val navItems = listOf(
         NavItemData("Trang chủ", Icons.Default.Home),
         NavItemData("Học tập",   Icons.AutoMirrored.Filled.MenuBook),
+        NavItemData("Video",     Icons.Default.OndemandVideo),
         NavItemData("Từ điển",   Icons.Default.Translate),
         NavItemData("Cá nhân",   Icons.Default.Person)
     )
@@ -110,10 +113,11 @@ fun LingoBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
                 label     = {
                     Text(
                         text       = item.label,
-                        fontSize   = 11.sp,
+                        fontSize   = 10.sp,
                         fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Medium,
                         maxLines   = 1,
-                        softWrap   = false
+                        softWrap   = false,
+                        overflow   = TextOverflow.Ellipsis
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(

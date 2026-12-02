@@ -41,6 +41,8 @@ import com.example.mystudyapp.ui.screen.listening.ListeningScreen
 import com.example.mystudyapp.ui.screen.pronunciation.PronunciationScreen
 import com.example.mystudyapp.ui.screen.quiz.QuizScreen
 import com.example.mystudyapp.ui.screen.splash.SplashScreen
+import com.example.mystudyapp.ui.screen.video.VideoPlayerScreen
+import com.example.mystudyapp.ui.screen.video.VideoScreen
 import com.example.mystudyapp.ui.screen.vocabulary.VocabularyScreen
 import com.example.mystudyapp.ui.theme.LingoBlue
 import com.example.mystudyapp.viewmodel.AuthViewModel
@@ -57,7 +59,7 @@ fun AppNavigation(
 
     val safeNavigate: (String) -> Unit = { route ->
         if (navController.currentDestination?.route != route) {
-            if (route.startsWith("program/") || route.startsWith("level/") || route.startsWith("unit/") || route.startsWith("lesson/") || route.startsWith("vocabulary/") || route.startsWith("grammar/") || route.startsWith("listening/") || route.startsWith("game/") || route.startsWith("pronunciation/") || route.startsWith("quiz/")) {
+            if (route.startsWith("program/") || route.startsWith("level/") || route.startsWith("unit/") || route.startsWith("lesson/") || route.startsWith("vocabulary/") || route.startsWith("grammar/") || route.startsWith("listening/") || route.startsWith("game/") || route.startsWith("pronunciation/") || route.startsWith("quiz/") || route.startsWith("video/")) {
                 navController.navigate(route)
             } else {
                 navController.navigate(route) {
@@ -141,6 +143,24 @@ fun AppNavigation(
                 }
                 composable("learn") {
                     LearnScreen(onNavigate = safeNavigate)
+                }
+                composable("video") {
+                    VideoScreen(
+                        onNavigate = safeNavigate,
+                        onVideoClick = { videoId ->
+                            navController.navigate("video/$videoId")
+                        }
+                    )
+                }
+                composable(
+                    route = "video/{videoId}",
+                    arguments = listOf(navArgument("videoId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val videoId = backStackEntry.arguments?.getString("videoId") ?: ""
+                    VideoPlayerScreen(
+                        videoId = videoId,
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
                 composable("dictionary") {
                     DictionaryScreen(onNavigate = safeNavigate)

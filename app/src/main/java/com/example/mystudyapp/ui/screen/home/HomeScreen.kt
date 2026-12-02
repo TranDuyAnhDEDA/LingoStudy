@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Star
@@ -139,14 +140,14 @@ fun HomeScreen(
             containerColor = Color.Transparent,
             bottomBar = {
                 HomeBottomNav(
-                    selectedIndex = selectedNav,
+                    selectedIndex = 0,
                     onItemSelected = {
-                        selectedNav = it
                         when (it) {
                             0 -> onNavigate("home")
                             1 -> onNavigate("learn")
-                            2 -> onNavigate("dictionary")
-                            3 -> onNavigate("me")
+                            2 -> onNavigate("video")
+                            3 -> onNavigate("dictionary")
+                            4 -> onNavigate("me")
                         }
                     }
                 )
@@ -1298,6 +1299,7 @@ private fun HomeBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
     val navItems = listOf(
         NavItemData("Trang chủ", Icons.Default.Home),
         NavItemData("Học tập", Icons.AutoMirrored.Filled.MenuBook),
+        NavItemData("Video", Icons.Default.OndemandVideo),
         NavItemData("Từ điển", Icons.Default.Translate),
         NavItemData("Cá nhân", Icons.Default.Person)
     )
@@ -1316,10 +1318,11 @@ private fun HomeBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
                 label = {
                     Text(
                         text = item.label,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(

@@ -5,6 +5,7 @@ import com.example.mystudyapp.data.model.EnglishMeaningGroup
 import com.example.mystudyapp.data.model.VietnameseMeaningGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -48,6 +49,27 @@ open class DictionaryApiClient {
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    open suspend fun translateEnToVi(text: String): String? = withContext(Dispatchers.IO) {
+        val clean = text.trim()
+        if (clean.isBlank()) return@withContext null
+
+        return@withContext try {
+            val encoded = URLEncoder.encode(clean, "UTF-8")
+            val urlString = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=$encoded"
+            val jsonString = executeHttpGet(urlString)
+            val root = JSONArray(jsonString)
+            val sentences = root.getJSONArray(0)
+            val sb = StringBuilder()
+            for (i in 0 until sentences.length()) {
+                val part = sentences.getJSONArray(i).optString(0, "")
+                sb.append(part)
+            }
+            sb.toString().trim().ifBlank { null }
+        } catch (e: Exception) {
+            null
         }
     }
 

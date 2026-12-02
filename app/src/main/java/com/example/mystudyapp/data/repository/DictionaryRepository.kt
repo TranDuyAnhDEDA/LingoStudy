@@ -108,15 +108,24 @@ class DictionaryRepositoryImpl(
                     ?.firstOrNull { !it.example.isNullOrBlank() }
                     ?.example
 
+                val resolvedViMeanings = if (viData != null && viData.meaningGroups.isNotEmpty()) {
+                    viData.meaningGroups
+                } else {
+                    buildVietnameseFallbackMeanings(
+                        word = wordName,
+                        enGroups = enData?.meaningGroups.orEmpty()
+                    )
+                }
+
                 val unifiedResult = DictionaryResult(
                     word = wordName,
                     ipa = ipa,
                     audioUrl = audioUrl,
-                    vietnameseMeanings = viData?.meaningGroups.orEmpty(),
+                    vietnameseMeanings = resolvedViMeanings,
                     englishMeanings = enData?.meaningGroups.orEmpty(),
                     synonyms = synonyms,
                     antonyms = antonyms,
-                    isVietnameseAvailable = viData != null,
+                    isVietnameseAvailable = resolvedViMeanings.isNotEmpty(),
                     isEnglishAvailable = enData != null,
                     primaryExample = enExample,
                     primaryExampleVi = null
@@ -133,6 +142,48 @@ class DictionaryRepositoryImpl(
 
         emit(result)
     }.flowOn(Dispatchers.IO)
+
+    private suspend fun buildVietnameseFallbackMeanings(
+        word: String,
+        enGroups: List<EnglishMeaningGroup>
+    ): List<VietnameseMeaningGroup> {
+        val resultGroups = mutableListOf<VietnameseMeaningGroup>()
+
+        val directTranslation = apiClient.translateEnToVi(word)
+        if (!directTranslation.isNullOrBlank() && !directTranslation.equals(word, ignoreCase = true)) {
+            val primaryPos = enGroups.firstOrNull()?.partOfSpeech?.let { mapPosToVietnamese(it) } ?: "Nghĩa phổ biến"
+            resultGroups.add(VietnameseMeaningGroup(primaryPos, listOf(directTranslation)))
+        }
+
+        for (group in enGroups.take(2)) {
+            val translatedDefs = group.definitions.take(2).mapNotNull { def ->
+                apiClient.translateEnToVi(def.definition)
+            }.distinct()
+            if (translatedDefs.isNotEmpty()) {
+                resultGroups.add(
+                    VietnameseMeaningGroup(
+                        partOfSpeech = mapPosToVietnamese(group.partOfSpeech),
+                        definitions = translatedDefs
+                    )
+                )
+            }
+        }
+        return resultGroups
+    }
+
+    private fun mapPosToVietnamese(pos: String): String {
+        return when (pos.trim().lowercase()) {
+            "noun" -> "Danh từ"
+            "verb" -> "Động từ"
+            "adjective" -> "Tính từ"
+            "adverb" -> "Trạng từ"
+            "pronoun" -> "Đại từ"
+            "preposition" -> "Giới từ"
+            "conjunction" -> "Liên từ"
+            "interjection" -> "Thán từ"
+            else -> pos.ifBlank { "Nghĩa" }
+        }
+    }
 
     companion object {
         // High quality curated entries for popular & essential vocabulary

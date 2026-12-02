@@ -8,7 +8,7 @@ class ChatbotLocalStore(
     private val defaultApiKey: String? = DEFAULT_API_KEY
 ) {
     companion object {
-        const val DEFAULT_API_KEY = "AQ.Ab8RN6JmkwlyvkkY-ja9TkTHeS0wP1gFmCZGN-Jq-UGrMeLbKQ"
+        const val DEFAULT_API_KEY = "AQ.Ab8RN6KZMc9e0pZBaUFGbzlo2tIVa41VIwzbvZmHLCVjqKfbtQ"
     }
 
     private val prefs: SharedPreferences? = try {

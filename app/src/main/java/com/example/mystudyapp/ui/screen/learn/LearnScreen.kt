@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
@@ -59,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,14 +99,14 @@ fun LearnScreen(
             containerColor = Color.Transparent,
             bottomBar = {
                 LearnBottomNav(
-                    selectedIndex = selectedNav,
+                    selectedIndex = 1,
                     onItemSelected = {
-                        selectedNav = it
                         when (it) {
                             0 -> onNavigate("home")
                             1 -> onNavigate("learn")
-                            2 -> onNavigate("dictionary")
-                            3 -> onNavigate("me")
+                            2 -> onNavigate("video")
+                            3 -> onNavigate("dictionary")
+                            4 -> onNavigate("me")
                         }
                     }
                 )
@@ -517,6 +519,7 @@ private fun LearnBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
     val navItems = listOf(
         NavItemData("Trang chủ", Icons.Default.Home),
         NavItemData("Học tập", Icons.AutoMirrored.Filled.MenuBook),
+        NavItemData("Video", Icons.Default.OndemandVideo),
         NavItemData("Từ điển", Icons.Default.Translate),
         NavItemData("Cá nhân", Icons.Default.Person)
     )
@@ -535,10 +538,11 @@ private fun LearnBottomNav(selectedIndex: Int, onItemSelected: (Int) -> Unit) {
                 label = {
                     Text(
                         text = item.label,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
