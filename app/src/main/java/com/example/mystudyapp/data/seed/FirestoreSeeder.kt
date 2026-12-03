@@ -1,5 +1,15 @@
 package com.example.mystudyapp.data.seed
 
+import com.example.mystudyapp.data.model.Grammar
+import com.example.mystudyapp.data.model.LearningProgram
+import com.example.mystudyapp.data.model.Lesson
+import com.example.mystudyapp.data.model.Level
+import com.example.mystudyapp.data.model.Listening
+import com.example.mystudyapp.data.model.Pronunciation
+import com.example.mystudyapp.data.model.Quiz
+import com.example.mystudyapp.data.model.Unit
+import com.example.mystudyapp.data.model.Vocabulary
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
@@ -15,192 +25,72 @@ data class SeedSummary(
     val quizzesCount: Int
 )
 
+private data class BatchWriteOp(
+    val docRef: DocumentReference,
+    val data: Map<String, Any>
+)
+
 object FirestoreSeeder {
+
+    private const val MAX_BATCH_OPS = 450
 
     suspend fun seedSampleData(
         firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
     ): Result<SeedSummary> {
         return try {
-            // 1. Program
-            val program = BeginnerCurriculumData.program
-            firestore.collection("programs").document(program.id).set(
-                mapOf(
-                    "title" to program.title,
-                    "titleVi" to (program.titleVi ?: ""),
-                    "description" to program.description,
-                    "descriptionVi" to (program.descriptionVi ?: ""),
-                    "targetAudience" to program.targetAudience,
-                    "targetAudienceVi" to (program.targetAudienceVi ?: ""),
-                    "learningObjectives" to program.learningObjectives,
-                    "learningObjectivesVi" to (program.learningObjectivesVi ?: emptyList()),
-                    "order" to program.order,
-                    "isPublished" to program.isPublished,
-                    "iconEmoji" to program.iconEmoji,
-                    "levelIds" to program.levelIds,
-                    "isAvailable" to program.isAvailable
-                ),
-                SetOptions.merge()
-            ).await()
+            val ops = mutableListOf<BatchWriteOp>()
 
-            // 2. Level
-            val level = BeginnerCurriculumData.level
-            firestore.collection("levels").document(level.id).set(
-                mapOf(
-                    "programId" to level.programId,
-                    "name" to level.name,
-                    "nameVi" to (level.nameVi ?: ""),
-                    "description" to level.description,
-                    "descriptionVi" to (level.descriptionVi ?: ""),
-                    "order" to level.order,
-                    "xpRequired" to level.xpRequired
-                ),
-                SetOptions.merge()
-            ).await()
+            ops += buildProgramOps(
+                firestore = firestore,
+                program = BeginnerCurriculumData.program,
+                level = BeginnerCurriculumData.level,
+                units = BeginnerCurriculumData.units,
+                lessons = BeginnerCurriculumData.lessons,
+                vocabularies = BeginnerCurriculumData.sampleVocabularies,
+                grammars = BeginnerCurriculumData.sampleGrammars,
+                listenings = BeginnerCurriculumData.sampleListenings,
+                pronunciations = BeginnerCurriculumData.samplePronunciations,
+                quizzes = BeginnerCurriculumData.sampleQuizzes + BeginnerCurriculumData.sampleGrammarQuickQuizzes
+            )
 
-            // 3. Units
-            for (u in BeginnerCurriculumData.units) {
-                firestore.collection("units").document(u.id).set(
-                    mapOf(
-                        "levelId" to u.levelId,
-                        "programId" to u.programId,
-                        "title" to u.title,
-                        "titleVi" to (u.titleVi ?: ""),
-                        "description" to u.description,
-                        "descriptionVi" to (u.descriptionVi ?: ""),
-                        "order" to u.order,
-                        "learningObjectives" to u.learningObjectives,
-                        "learningObjectivesVi" to (u.learningObjectivesVi ?: emptyList()),
-                        "estimatedMinutes" to u.estimatedMinutes,
-                        "isPublished" to u.isPublished
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
+            ops += buildProgramOps(
+                firestore = firestore,
+                program = KidsCurriculumData.program,
+                level = KidsCurriculumData.level,
+                units = KidsCurriculumData.units,
+                lessons = KidsCurriculumData.lessons,
+                vocabularies = KidsCurriculumData.vocabularies,
+                grammars = KidsCurriculumData.grammars,
+                listenings = KidsCurriculumData.listenings,
+                pronunciations = KidsCurriculumData.pronunciations,
+                quizzes = KidsCurriculumData.quizzes + KidsCurriculumData.grammarQuickQuizzes
+            )
 
-            // 4. Lessons
-            for (l in BeginnerCurriculumData.lessons) {
-                firestore.collection("lessons").document(l.id).set(
-                    mapOf(
-                        "unitId" to l.unitId,
-                        "programId" to l.programId,
-                        "title" to l.title,
-                        "titleVi" to (l.titleVi ?: ""),
-                        "description" to l.description,
-                        "descriptionVi" to (l.descriptionVi ?: ""),
-                        "order" to l.order,
-                        "estimatedMinutes" to l.estimatedMinutes,
-                        "xpReward" to l.xpReward,
-                        "isPublished" to l.isPublished
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
+            ops += buildProgramOps(
+                firestore = firestore,
+                program = AdultsCurriculumData.program,
+                level = AdultsCurriculumData.level,
+                units = AdultsCurriculumData.units,
+                lessons = AdultsCurriculumData.lessons,
+                vocabularies = AdultsCurriculumData.vocabularies,
+                grammars = AdultsCurriculumData.grammars,
+                listenings = AdultsCurriculumData.listenings,
+                pronunciations = AdultsCurriculumData.pronunciations,
+                quizzes = AdultsCurriculumData.quizzes + AdultsCurriculumData.grammarQuickQuizzes
+            )
 
-            // 5. Vocabularies
-            for (v in BeginnerCurriculumData.sampleVocabularies) {
-                firestore.collection("vocabulary").document(v.id).set(
-                    mapOf(
-                        "lessonId" to v.lessonId,
-                        "word" to v.word,
-                        "meaning" to v.meaning,
-                        "meaningVi" to (v.meaningVi ?: ""),
-                        "partOfSpeech" to v.partOfSpeech,
-                        "example" to v.example,
-                        "exampleVi" to (v.exampleVi ?: ""),
-                        "translation" to v.translation,
-                        "audioUrl" to (v.audioUrl ?: ""),
-                        "imageUrl" to (v.imageUrl ?: ""),
-                        "order" to v.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 6. Grammars
-            for (g in BeginnerCurriculumData.sampleGrammars) {
-                firestore.collection("grammar").document(g.id).set(
-                    mapOf(
-                        "lessonId" to g.lessonId,
-                        "title" to g.title,
-                        "titleVi" to (g.titleVi ?: ""),
-                        "explanation" to g.explanation,
-                        "explanationVi" to (g.explanationVi ?: ""),
-                        "examples" to g.examples,
-                        "examplesVi" to (g.examplesVi ?: emptyList()),
-                        "order" to g.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 7. Listenings
-            for (lis in BeginnerCurriculumData.sampleListenings) {
-                firestore.collection("listening").document(lis.id).set(
-                    mapOf(
-                        "lessonId" to lis.lessonId,
-                        "title" to lis.title,
-                        "titleVi" to (lis.titleVi ?: ""),
-                        "audioUrl" to (lis.audioUrl ?: ""),
-                        "transcript" to lis.transcript,
-                        "transcriptVi" to (lis.transcriptVi ?: ""),
-                        "difficulty" to lis.difficulty,
-                        "order" to lis.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 8. Pronunciations
-            for (p in BeginnerCurriculumData.samplePronunciations) {
-                firestore.collection("pronunciation").document(p.id).set(
-                    mapOf(
-                        "lessonId" to p.lessonId,
-                        "word" to p.word,
-                        "phonetic" to p.phonetic,
-                        "audioUrl" to (p.audioUrl ?: ""),
-                        "targetScore" to p.targetScore,
-                        "instructionVi" to (p.instructionVi ?: ""),
-                        "order" to p.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 9. Quizzes
-            for (q in BeginnerCurriculumData.sampleQuizzes) {
-                firestore.collection("quizzes").document(q.id).set(
-                    mapOf(
-                        "lessonId" to q.lessonId,
-                        "type" to q.type,
-                        "question" to q.question,
-                        "questionVi" to (q.questionVi ?: ""),
-                        "options" to q.options,
-                        "correctAnswer" to q.correctAnswer,
-                        "explanationVi" to (q.explanationVi ?: ""),
-                        "xpReward" to q.xpReward,
-                        "order" to q.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 10. Seed Kids Curriculum
-            try {
-                seedKidsCurriculumData(firestore)
-            } catch (e: Exception) {
-                // Non-blocking for sample data
-            }
+            commitInBatches(firestore, ops)
 
             Result.success(
                 SeedSummary(
-                    levelsCount = 2,
-                    unitsCount = BeginnerCurriculumData.units.size + KidsCurriculumData.units.size,
-                    lessonsCount = BeginnerCurriculumData.lessons.size + KidsCurriculumData.lessons.size,
-                    vocabularyCount = BeginnerCurriculumData.sampleVocabularies.size + KidsCurriculumData.vocabularies.size,
-                    grammarCount = BeginnerCurriculumData.sampleGrammars.size + KidsCurriculumData.grammars.size,
-                    listeningCount = BeginnerCurriculumData.sampleListenings.size + KidsCurriculumData.listenings.size,
-                    pronunciationCount = BeginnerCurriculumData.samplePronunciations.size + KidsCurriculumData.pronunciations.size,
-                    quizzesCount = BeginnerCurriculumData.sampleQuizzes.size + KidsCurriculumData.quizzes.size
+                    levelsCount = CurriculumRegistry.levels.size,
+                    unitsCount = CurriculumRegistry.units.size,
+                    lessonsCount = CurriculumRegistry.lessons.size,
+                    vocabularyCount = CurriculumRegistry.vocabularies.size,
+                    grammarCount = CurriculumRegistry.grammars.size,
+                    listeningCount = CurriculumRegistry.listenings.size,
+                    pronunciationCount = CurriculumRegistry.pronunciations.size,
+                    quizzesCount = CurriculumRegistry.quizzes.size + CurriculumRegistry.grammarQuickQuizzes.size
                 )
             )
         } catch (e: Exception) {
@@ -211,185 +101,260 @@ object FirestoreSeeder {
     suspend fun seedKidsCurriculumData(
         firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
     ): Result<SeedSummary> {
+        return seedSingleProgram(
+            firestore = firestore,
+            program = KidsCurriculumData.program,
+            level = KidsCurriculumData.level,
+            units = KidsCurriculumData.units,
+            lessons = KidsCurriculumData.lessons,
+            vocabularies = KidsCurriculumData.vocabularies,
+            grammars = KidsCurriculumData.grammars,
+            listenings = KidsCurriculumData.listenings,
+            pronunciations = KidsCurriculumData.pronunciations,
+            quizzes = KidsCurriculumData.quizzes + KidsCurriculumData.grammarQuickQuizzes
+        )
+    }
+
+    suspend fun seedAdultsCurriculumData(
+        firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    ): Result<SeedSummary> {
+        return seedSingleProgram(
+            firestore = firestore,
+            program = AdultsCurriculumData.program,
+            level = AdultsCurriculumData.level,
+            units = AdultsCurriculumData.units,
+            lessons = AdultsCurriculumData.lessons,
+            vocabularies = AdultsCurriculumData.vocabularies,
+            grammars = AdultsCurriculumData.grammars,
+            listenings = AdultsCurriculumData.listenings,
+            pronunciations = AdultsCurriculumData.pronunciations,
+            quizzes = AdultsCurriculumData.quizzes + AdultsCurriculumData.grammarQuickQuizzes
+        )
+    }
+
+    private suspend fun seedSingleProgram(
+        firestore: FirebaseFirestore,
+        program: LearningProgram,
+        level: Level,
+        units: List<Unit>,
+        lessons: List<Lesson>,
+        vocabularies: List<Vocabulary>,
+        grammars: List<Grammar>,
+        listenings: List<Listening>,
+        pronunciations: List<Pronunciation>,
+        quizzes: List<Quiz>
+    ): Result<SeedSummary> {
         return try {
-            // 1. Program
-            val program = KidsCurriculumData.program
-            firestore.collection("programs").document(program.id).set(
-                mapOf(
-                    "title" to program.title,
-                    "titleVi" to (program.titleVi ?: ""),
-                    "description" to program.description,
-                    "descriptionVi" to (program.descriptionVi ?: ""),
-                    "targetAudience" to program.targetAudience,
-                    "targetAudienceVi" to (program.targetAudienceVi ?: ""),
-                    "learningObjectives" to program.learningObjectives,
-                    "learningObjectivesVi" to (program.learningObjectivesVi ?: emptyList()),
-                    "order" to program.order,
-                    "isPublished" to program.isPublished,
-                    "iconEmoji" to program.iconEmoji,
-                    "levelIds" to program.levelIds,
-                    "isAvailable" to program.isAvailable
-                ),
-                SetOptions.merge()
-            ).await()
-
-            // 2. Level
-            val level = KidsCurriculumData.level
-            firestore.collection("levels").document(level.id).set(
-                mapOf(
-                    "programId" to level.programId,
-                    "name" to level.name,
-                    "nameVi" to (level.nameVi ?: ""),
-                    "description" to level.description,
-                    "descriptionVi" to (level.descriptionVi ?: ""),
-                    "order" to level.order,
-                    "xpRequired" to level.xpRequired
-                ),
-                SetOptions.merge()
-            ).await()
-
-            // 3. Units
-            for (u in KidsCurriculumData.units) {
-                firestore.collection("units").document(u.id).set(
-                    mapOf(
-                        "levelId" to u.levelId,
-                        "programId" to u.programId,
-                        "title" to u.title,
-                        "titleVi" to (u.titleVi ?: ""),
-                        "description" to u.description,
-                        "descriptionVi" to (u.descriptionVi ?: ""),
-                        "order" to u.order,
-                        "learningObjectives" to u.learningObjectives,
-                        "learningObjectivesVi" to (u.learningObjectivesVi ?: emptyList()),
-                        "estimatedMinutes" to u.estimatedMinutes,
-                        "isPublished" to u.isPublished
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 4. Lessons
-            for (l in KidsCurriculumData.lessons) {
-                firestore.collection("lessons").document(l.id).set(
-                    mapOf(
-                        "unitId" to l.unitId,
-                        "programId" to l.programId,
-                        "title" to l.title,
-                        "titleVi" to (l.titleVi ?: ""),
-                        "description" to l.description,
-                        "descriptionVi" to (l.descriptionVi ?: ""),
-                        "order" to l.order,
-                        "estimatedMinutes" to l.estimatedMinutes,
-                        "xpReward" to l.xpReward,
-                        "isPublished" to l.isPublished
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 5. Vocabularies
-            for (v in KidsCurriculumData.vocabularies) {
-                firestore.collection("vocabulary").document(v.id).set(
-                    mapOf(
-                        "lessonId" to v.lessonId,
-                        "word" to v.word,
-                        "meaning" to v.meaning,
-                        "meaningVi" to (v.meaningVi ?: ""),
-                        "partOfSpeech" to v.partOfSpeech,
-                        "example" to v.example,
-                        "exampleVi" to (v.exampleVi ?: ""),
-                        "translation" to v.translation,
-                        "audioUrl" to (v.audioUrl ?: ""),
-                        "imageUrl" to (v.imageUrl ?: ""),
-                        "order" to v.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 6. Grammars
-            for (g in KidsCurriculumData.grammars) {
-                firestore.collection("grammar").document(g.id).set(
-                    mapOf(
-                        "lessonId" to g.lessonId,
-                        "title" to g.title,
-                        "titleVi" to (g.titleVi ?: ""),
-                        "explanation" to g.explanation,
-                        "explanationVi" to (g.explanationVi ?: ""),
-                        "examples" to g.examples,
-                        "examplesVi" to (g.examplesVi ?: emptyList()),
-                        "order" to g.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 7. Listenings
-            for (lis in KidsCurriculumData.listenings) {
-                firestore.collection("listening").document(lis.id).set(
-                    mapOf(
-                        "lessonId" to lis.lessonId,
-                        "title" to lis.title,
-                        "titleVi" to (lis.titleVi ?: ""),
-                        "audioUrl" to (lis.audioUrl ?: ""),
-                        "transcript" to lis.transcript,
-                        "transcriptVi" to (lis.transcriptVi ?: ""),
-                        "difficulty" to lis.difficulty,
-                        "order" to lis.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 8. Pronunciations
-            for (p in KidsCurriculumData.pronunciations) {
-                firestore.collection("pronunciation").document(p.id).set(
-                    mapOf(
-                        "lessonId" to p.lessonId,
-                        "word" to p.word,
-                        "phonetic" to p.phonetic,
-                        "audioUrl" to (p.audioUrl ?: ""),
-                        "targetScore" to p.targetScore,
-                        "instructionVi" to (p.instructionVi ?: ""),
-                        "order" to p.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
-
-            // 9. Quizzes & Grammar Quick Quizzes
-            val allQuizzes = KidsCurriculumData.quizzes + KidsCurriculumData.grammarQuickQuizzes
-            for (q in allQuizzes) {
-                firestore.collection("quizzes").document(q.id).set(
-                    mapOf(
-                        "lessonId" to q.lessonId,
-                        "type" to q.type,
-                        "question" to q.question,
-                        "questionVi" to (q.questionVi ?: ""),
-                        "options" to q.options,
-                        "correctAnswer" to q.correctAnswer,
-                        "explanationVi" to (q.explanationVi ?: ""),
-                        "xpReward" to q.xpReward,
-                        "order" to q.order
-                    ),
-                    SetOptions.merge()
-                ).await()
-            }
+            val ops = buildProgramOps(
+                firestore = firestore,
+                program = program,
+                level = level,
+                units = units,
+                lessons = lessons,
+                vocabularies = vocabularies,
+                grammars = grammars,
+                listenings = listenings,
+                pronunciations = pronunciations,
+                quizzes = quizzes
+            )
+            commitInBatches(firestore, ops)
 
             Result.success(
                 SeedSummary(
                     levelsCount = 1,
-                    unitsCount = KidsCurriculumData.units.size,
-                    lessonsCount = KidsCurriculumData.lessons.size,
-                    vocabularyCount = KidsCurriculumData.vocabularies.size,
-                    grammarCount = KidsCurriculumData.grammars.size,
-                    listeningCount = KidsCurriculumData.listenings.size,
-                    pronunciationCount = KidsCurriculumData.pronunciations.size,
-                    quizzesCount = allQuizzes.size
+                    unitsCount = units.size,
+                    lessonsCount = lessons.size,
+                    vocabularyCount = vocabularies.size,
+                    grammarCount = grammars.size,
+                    listeningCount = listenings.size,
+                    pronunciationCount = pronunciations.size,
+                    quizzesCount = quizzes.size
                 )
             )
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    private fun buildProgramOps(
+        firestore: FirebaseFirestore,
+        program: LearningProgram,
+        level: Level,
+        units: List<Unit>,
+        lessons: List<Lesson>,
+        vocabularies: List<Vocabulary>,
+        grammars: List<Grammar>,
+        listenings: List<Listening>,
+        pronunciations: List<Pronunciation>,
+        quizzes: List<Quiz>
+    ): List<BatchWriteOp> {
+        val ops = mutableListOf<BatchWriteOp>()
+
+        ops += BatchWriteOp(
+            firestore.collection("programs").document(program.id),
+            mapOf(
+                "title" to program.title,
+                "titleVi" to (program.titleVi ?: ""),
+                "description" to program.description,
+                "descriptionVi" to (program.descriptionVi ?: ""),
+                "targetAudience" to program.targetAudience,
+                "targetAudienceVi" to (program.targetAudienceVi ?: ""),
+                "learningObjectives" to program.learningObjectives,
+                "learningObjectivesVi" to (program.learningObjectivesVi ?: emptyList()),
+                "order" to program.order,
+                "isPublished" to program.isPublished,
+                "iconEmoji" to program.iconEmoji,
+                "levelIds" to program.levelIds,
+                "isAvailable" to program.isAvailable
+            )
+        )
+
+        ops += BatchWriteOp(
+            firestore.collection("levels").document(level.id),
+            mapOf(
+                "programId" to level.programId,
+                "name" to level.name,
+                "nameVi" to (level.nameVi ?: ""),
+                "description" to level.description,
+                "descriptionVi" to (level.descriptionVi ?: ""),
+                "order" to level.order,
+                "xpRequired" to level.xpRequired
+            )
+        )
+
+        units.forEach { u ->
+            ops += BatchWriteOp(
+                firestore.collection("units").document(u.id),
+                mapOf(
+                    "levelId" to u.levelId,
+                    "programId" to u.programId,
+                    "title" to u.title,
+                    "titleVi" to (u.titleVi ?: ""),
+                    "description" to u.description,
+                    "descriptionVi" to (u.descriptionVi ?: ""),
+                    "order" to u.order,
+                    "learningObjectives" to u.learningObjectives,
+                    "learningObjectivesVi" to (u.learningObjectivesVi ?: emptyList()),
+                    "estimatedMinutes" to u.estimatedMinutes,
+                    "isPublished" to u.isPublished
+                )
+            )
+        }
+
+        lessons.forEach { l ->
+            ops += BatchWriteOp(
+                firestore.collection("lessons").document(l.id),
+                mapOf(
+                    "unitId" to l.unitId,
+                    "programId" to l.programId,
+                    "title" to l.title,
+                    "titleVi" to (l.titleVi ?: ""),
+                    "description" to l.description,
+                    "descriptionVi" to (l.descriptionVi ?: ""),
+                    "order" to l.order,
+                    "estimatedMinutes" to l.estimatedMinutes,
+                    "xpReward" to l.xpReward,
+                    "isPublished" to l.isPublished
+                )
+            )
+        }
+
+        vocabularies.forEach { v ->
+            ops += BatchWriteOp(
+                firestore.collection("vocabulary").document(v.id),
+                mapOf(
+                    "lessonId" to v.lessonId,
+                    "word" to v.word,
+                    "meaning" to v.meaning,
+                    "meaningVi" to (v.meaningVi ?: ""),
+                    "partOfSpeech" to v.partOfSpeech,
+                    "example" to v.example,
+                    "exampleVi" to (v.exampleVi ?: ""),
+                    "translation" to v.translation,
+                    "audioUrl" to (v.audioUrl ?: ""),
+                    "imageUrl" to (v.imageUrl ?: ""),
+                    "order" to v.order
+                )
+            )
+        }
+
+        grammars.forEach { g ->
+            ops += BatchWriteOp(
+                firestore.collection("grammar").document(g.id),
+                mapOf(
+                    "lessonId" to g.lessonId,
+                    "title" to g.title,
+                    "titleVi" to (g.titleVi ?: ""),
+                    "explanation" to g.explanation,
+                    "explanationVi" to (g.explanationVi ?: ""),
+                    "examples" to g.examples,
+                    "examplesVi" to (g.examplesVi ?: emptyList()),
+                    "order" to g.order
+                )
+            )
+        }
+
+        listenings.forEach { lis ->
+            ops += BatchWriteOp(
+                firestore.collection("listening").document(lis.id),
+                mapOf(
+                    "lessonId" to lis.lessonId,
+                    "title" to lis.title,
+                    "titleVi" to (lis.titleVi ?: ""),
+                    "audioUrl" to (lis.audioUrl ?: ""),
+                    "transcript" to lis.transcript,
+                    "transcriptVi" to (lis.transcriptVi ?: ""),
+                    "difficulty" to lis.difficulty,
+                    "order" to lis.order
+                )
+            )
+        }
+
+        pronunciations.forEach { p ->
+            ops += BatchWriteOp(
+                firestore.collection("pronunciation").document(p.id),
+                mapOf(
+                    "lessonId" to p.lessonId,
+                    "word" to p.word,
+                    "phonetic" to p.phonetic,
+                    "audioUrl" to (p.audioUrl ?: ""),
+                    "targetScore" to p.targetScore,
+                    "instructionVi" to (p.instructionVi ?: ""),
+                    "order" to p.order
+                )
+            )
+        }
+
+        quizzes.forEach { q ->
+            ops += BatchWriteOp(
+                firestore.collection("quizzes").document(q.id),
+                mapOf(
+                    "lessonId" to q.lessonId,
+                    "type" to q.type,
+                    "question" to q.question,
+                    "questionVi" to (q.questionVi ?: ""),
+                    "options" to q.options,
+                    "correctAnswer" to q.correctAnswer,
+                    "explanationVi" to (q.explanationVi ?: ""),
+                    "xpReward" to q.xpReward,
+                    "order" to q.order
+                )
+            )
+        }
+
+        return ops
+    }
+
+    private suspend fun commitInBatches(
+        firestore: FirebaseFirestore,
+        ops: List<BatchWriteOp>
+    ) {
+        ops.chunked(MAX_BATCH_OPS).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { op ->
+                batch.set(op.docRef, op.data, SetOptions.merge())
+            }
+            batch.commit().await()
         }
     }
 }

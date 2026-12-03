@@ -10,6 +10,7 @@ import com.example.mystudyapp.data.model.Quiz
 import com.example.mystudyapp.data.model.Unit
 import com.example.mystudyapp.data.model.Vocabulary
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface LearningRepository {
     fun getPrograms(): Flow<Result<List<LearningProgram>>>
@@ -26,4 +27,6 @@ interface LearningRepository {
     fun getListeningByLesson(lessonId: String): Flow<Result<List<Listening>>>
     fun getPronunciationByLesson(lessonId: String): Flow<Result<List<Pronunciation>>>
     fun getQuizzesByLesson(lessonId: String): Flow<Result<List<Quiz>>>
+    fun getGrammarQuickQuizzesByLesson(lessonId: String): Flow<Result<List<Quiz>>> =
+        flowOf(Result.success(emptyList()))
 }

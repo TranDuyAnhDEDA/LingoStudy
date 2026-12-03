@@ -44,7 +44,7 @@ class LessonContentTest {
 
     @Test
     fun testGrammarQuickQuizScoring() {
-        val questions = BeginnerCurriculumData.sampleGrammarQuickQuizzes
+        val questions = BeginnerCurriculumData.sampleGrammarQuickQuizzes.filter { it.lessonId == "lesson_b1_1_1" }
         assertEquals(5, questions.size)
 
         var userCorrectCount = 0
@@ -58,7 +58,7 @@ class LessonContentTest {
 
     @Test
     fun testListening10QuestionsCompletionCondition() {
-        val listeningList = BeginnerCurriculumData.sampleListenings.filter { it.lessonId.startsWith("lesson_b1_1") }
+        val listeningList = BeginnerCurriculumData.sampleListenings.filter { it.lessonId == "lesson_b1_1_1" }
         assertEquals(10, listeningList.size)
 
         var answeredCount = 0
@@ -71,7 +71,7 @@ class LessonContentTest {
 
     @Test
     fun test15QuestionQuizScoringAndDivision() {
-        val quizList = BeginnerCurriculumData.sampleQuizzes.filter { it.lessonId.startsWith("lesson_b1_1") }
+        val quizList = BeginnerCurriculumData.sampleQuizzes.filter { it.lessonId == "lesson_b1_1_1" }
         assertEquals(15, quizList.size)
 
         val vocabQuestions = quizList.take(8)

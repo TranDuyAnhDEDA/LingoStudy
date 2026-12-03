@@ -11,8 +11,6 @@ import com.example.mystudyapp.data.repository.LearningRepository
 import com.example.mystudyapp.data.repository.LearningRepositoryImpl
 import com.example.mystudyapp.data.repository.ProgressRepository
 import com.example.mystudyapp.data.repository.ProgressRepositoryImpl
-import com.example.mystudyapp.data.seed.BeginnerCurriculumData
-import com.example.mystudyapp.data.seed.KidsCurriculumData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,14 +84,8 @@ class GrammarViewModel(
                 val lessonProgressResult = progressRepository.getLessonProgress(uid, lessonId).firstOrNull()
                 val lessonProgress = lessonProgressResult?.getOrNull()
 
-                val kidsQuizzes = KidsCurriculumData.getQuickQuizzesByLesson(lessonId)
-                val quickQuizzes = if (kidsQuizzes.isNotEmpty()) {
-                    kidsQuizzes
-                } else {
-                    BeginnerCurriculumData.sampleGrammarQuickQuizzes.filter { it.lessonId == lessonId }.ifEmpty {
-                        BeginnerCurriculumData.sampleGrammarQuickQuizzes
-                    }
-                }
+                val quickQuizResult = learningRepository.getGrammarQuickQuizzesByLesson(lessonId).firstOrNull()
+                val quickQuizzes = quickQuizResult?.getOrNull().orEmpty()
 
                 val uiModels = sortedGrammar.map { g ->
                     GrammarUiModel(

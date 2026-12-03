@@ -160,7 +160,7 @@ object BeginnerCurriculumData {
             levelId = "level_beginner_1",
             programId = "program_beginner",
             title = "Unit 9: Travel & Tourism",
-            titleVi = "Bài 9: Du lịch & Du lịch",
+            titleVi = "Bài 9: Du lịch & Phương tiện",
             description = "Essential English for airports, hotels, check-in, and tourism travel.",
             descriptionVi = "Tiếng Anh cần thiết tại sân bay, khách sạn, nhận phòng và đi du lịch.",
             order = 9,
@@ -236,7 +236,7 @@ object BeginnerCurriculumData {
     )
 
     // 10 Flashcard Vocabulary items for lesson_b1_1_1
-    val sampleVocabularies = listOf(
+    private val lesson1_1Vocabularies = listOf(
         Vocabulary("v_1_1_1_1", "lesson_b1_1_1", "Hello", "xin chào", "xin chào", "interjection", "Hello! Nice to meet you.", "Xin chào! Rất vui được gặp bạn.", "Xin chào! Rất vui được gặp bạn.", "", "/həˈloʊ/", 1),
         Vocabulary("v_1_1_1_2", "lesson_b1_1_1", "Hi", "chào", "chào", "interjection", "Hi, how are you?", "Chào, bạn khỏe không?", "Chào, bạn khỏe không?", "", "/haɪ/", 2),
         Vocabulary("v_1_1_1_3", "lesson_b1_1_1", "Good morning", "chào buổi sáng", "chào buổi sáng", "phrase", "Good morning, class!", "Chào buổi sáng cả lớp!", "Chào buổi sáng cả lớp!", "", "/ɡʊd ˈmɔːrnɪŋ/", 3),
@@ -250,7 +250,7 @@ object BeginnerCurriculumData {
     )
 
     // Grammar reading content for lesson_b1_1_1
-    val sampleGrammars = listOf(
+    private val lesson1_1Grammars = listOf(
         Grammar(
             id = "g_1_1_1_1",
             lessonId = "lesson_b1_1_1",
@@ -265,7 +265,7 @@ object BeginnerCurriculumData {
     )
 
     // 10 Listening questions for lesson_b1_1_1
-    val sampleListenings = listOf(
+    private val lesson1_1Listenings = listOf(
         Listening("l_1_1_1_1", "lesson_b1_1_1", "Hello", "Xin chào", "", "Hello! Nice to meet you.", "Xin chào! Rất vui được gặp bạn.", "beginner", 1),
         Listening("l_1_1_1_2", "lesson_b1_1_1", "Hi", "Chào", "", "Hi, how are you?", "Chào, bạn khỏe không?", "beginner", 2),
         Listening("l_1_1_1_3", "lesson_b1_1_1", "Good morning", "Chào buổi sáng", "", "Good morning, class!", "Chào buổi sáng cả lớp!", "beginner", 3),
@@ -278,12 +278,12 @@ object BeginnerCurriculumData {
         Listening("l_1_1_1_10", "lesson_b1_1_1", "Nice to meet you.", "Rất vui được gặp bạn", "", "My name is David. Nice to meet you.", "Tên tôi là David. Rất vui được gặp bạn.", "beginner", 10)
     )
 
-    val samplePronunciations = listOf(
+    private val lesson1_1Pronunciations = listOf(
         Pronunciation("p_1_1_1_1", "lesson_b1_1_1", "hello", "/həˈloʊ/", "", 80, "Nghe và lặp lại từ 'hello'.", 1)
     )
 
     // 15 End-of-Lesson Quiz questions (8 Vocabulary + 7 Grammar)
-    val sampleQuizzes = listOf(
+    private val lesson1_1Quizzes = listOf(
         // Vocabulary Questions (1-8)
         Quiz("q_1_1_1_1", "lesson_b1_1_1", "multiple_choice", "Từ 'Hello' có nghĩa tiếng Việt là gì?", "Từ 'Hello' có nghĩa tiếng Việt là gì?", listOf("Xin chào", "Tạm biệt", "Cảm ơn", "Xin lỗi"), "Xin chào", "'Hello' là lời chào có nghĩa là 'Xin chào'.", 2, 1),
         Quiz("q_1_1_1_2", "lesson_b1_1_1", "multiple_choice", "Từ nào có nghĩa là 'Chào buổi sáng'?", "Từ nào có nghĩa là 'Chào buổi sáng'?", listOf("Good morning", "Good afternoon", "Good evening", "Good night"), "Good morning", "'Good morning' dùng để chào từ sáng sớm đến 12h trưa.", 2, 2),
@@ -305,11 +305,59 @@ object BeginnerCurriculumData {
     )
 
     // 5 Grammar Quick Quiz Questions (for Grammar Reading Section)
-    val sampleGrammarQuickQuizzes = listOf(
+    private val lesson1_1GrammarQuickQuizzes = listOf(
         Quiz("g_q_1", "lesson_b1_1_1", "grammar_quick", "Khi gặp người khác vào 8:00 sáng, câu chào đúng là gì?", "Khi gặp người khác vào 8:00 sáng, câu chào đúng là gì?", listOf("Good morning", "Good afternoon", "Good evening", "Goodbye"), "Good morning", "Good morning dùng để chào từ sáng sớm đến 12 giờ trưa.", 2, 1),
         Quiz("g_q_2", "lesson_b1_1_1", "grammar_quick", "Khi ai đó hỏi 'How are you?', câu trả lời lịch sự là gì?", "Khi ai đó hỏi 'How are you?', câu trả lời lịch sự là gì?", listOf("I'm fine, thank you.", "Goodbye!", "Good evening.", "Nice to meet you."), "I'm fine, thank you.", "I'm fine, thank you có nghĩa là 'Tôi khỏe, cảm ơn bạn'.", 2, 2),
         Quiz("g_q_3", "lesson_b1_1_1", "grammar_quick", "Khi lần đầu tiên gặp mặt người khác, bạn nên nói gì?", "Khi lần đầu tiên gặp mặt người khác, bạn nên nói gì?", listOf("Nice to meet you.", "Good night.", "See you later.", "Goodbye."), "Nice to meet you.", "Nice to meet you dùng khi làm quen lần đầu.", 2, 3),
         Quiz("g_q_4", "lesson_b1_1_1", "grammar_quick", "Câu chào nào thân mật thường dùng giữa bạn bè?", "Câu chào nào thân mật thường dùng giữa bạn bè?", listOf("Hi", "Good afternoon", "Good evening", "Good morning"), "Hi", "'Hi' là lời chào thân mật, tự nhiên giữa bạn bè.", 2, 4),
         Quiz("g_q_5", "lesson_b1_1_1", "grammar_quick", "Khi muốn chào tạm biệt và hẹn gặp lại sau, bạn nói gì?", "Khi muốn chào tạm biệt và hẹn gặp lại sau, bạn nói gì?", listOf("See you later", "Good morning", "How are you?", "Nice to meet you"), "See you later", "'See you later' nghĩa là 'Hẹn gặp lại sau'.", 2, 5)
     )
+
+    val sampleVocabularies: List<Vocabulary> by lazy {
+        lesson1_1Vocabularies +
+            BeginnerUnits1To3Data.vocabularies +
+            BeginnerUnits4To6Data.vocabularies +
+            BeginnerUnits7To8Data.vocabularies +
+            BeginnerUnits9To10Data.vocabularies
+    }
+
+    val sampleGrammars: List<Grammar> by lazy {
+        lesson1_1Grammars +
+            BeginnerUnits1To3Data.grammars +
+            BeginnerUnits4To6Data.grammars +
+            BeginnerUnits7To8Data.grammars +
+            BeginnerUnits9To10Data.grammars
+    }
+
+    val sampleGrammarQuickQuizzes: List<Quiz> by lazy {
+        lesson1_1GrammarQuickQuizzes +
+            BeginnerUnits1To3Data.grammarQuickQuizzes +
+            BeginnerUnits4To6Data.grammarQuickQuizzes +
+            BeginnerUnits7To8Data.grammarQuickQuizzes +
+            BeginnerUnits9To10Data.grammarQuickQuizzes
+    }
+
+    val sampleListenings: List<Listening> by lazy {
+        lesson1_1Listenings +
+            BeginnerUnits1To3Data.listenings +
+            BeginnerUnits4To6Data.listenings +
+            BeginnerUnits7To8Data.listenings +
+            BeginnerUnits9To10Data.listenings
+    }
+
+    val samplePronunciations: List<Pronunciation> by lazy {
+        lesson1_1Pronunciations +
+            BeginnerUnits1To3Data.pronunciations +
+            BeginnerUnits4To6Data.pronunciations +
+            BeginnerUnits7To8Data.pronunciations +
+            BeginnerUnits9To10Data.pronunciations
+    }
+
+    val sampleQuizzes: List<Quiz> by lazy {
+        lesson1_1Quizzes +
+            BeginnerUnits1To3Data.quizzes +
+            BeginnerUnits4To6Data.quizzes +
+            BeginnerUnits7To8Data.quizzes +
+            BeginnerUnits9To10Data.quizzes
+    }
 }

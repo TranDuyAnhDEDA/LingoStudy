@@ -186,12 +186,11 @@ class KidsCurriculumTest {
 
         // Verify pronunciation coverage across lessons
         val pronunciations = KidsCurriculumData.pronunciations
-        assertEquals(30, pronunciations.size)
+        assertEquals(90, pronunciations.size)
         KidsCurriculumData.lessons.forEach { lesson ->
             val lessonPron = pronunciations.filter { it.lessonId == lesson.id }
-            assertEquals("Lesson ${lesson.id} must have 1 pronunciation item", 1, lessonPron.size)
-            assertTrue(lessonPron.first().word.isNotBlank())
-            assertTrue(lessonPron.first().phonetic.isNotBlank())
+            assertEquals("Lesson ${lesson.id} must have 3 pronunciation items", 3, lessonPron.size)
+            assertTrue(lessonPron.all { it.word.isNotBlank() && it.phonetic.isNotBlank() })
         }
     }
 }

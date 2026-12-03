@@ -560,7 +560,9 @@ object KidsCurriculumData {
     val grammars: List<Grammar> by lazy { KidsUnits1To5Data.grammars + KidsUnits6To10Data.grammars }
     val grammarQuickQuizzes: List<Quiz> by lazy { KidsUnits1To5Data.grammarQuickQuizzes + KidsUnits6To10Data.grammarQuickQuizzes }
     val listenings: List<Listening> by lazy { KidsUnits1To5Data.listenings + KidsUnits6To10Data.listenings }
-    val pronunciations: List<Pronunciation> by lazy { KidsUnits1To5Data.pronunciations + KidsUnits6To10Data.pronunciations }
+    val pronunciations: List<Pronunciation> by lazy {
+        KidsUnits1To5Data.pronunciations + KidsUnits6To10Data.pronunciations + KidsExtraPronunciationsData.extraPronunciations
+    }
     val quizzes: List<Quiz> by lazy { KidsUnits1To5Data.quizzes + KidsUnits6To10Data.quizzes }
 
     fun getQuickQuizzesByLesson(lessonId: String): List<Quiz> {
