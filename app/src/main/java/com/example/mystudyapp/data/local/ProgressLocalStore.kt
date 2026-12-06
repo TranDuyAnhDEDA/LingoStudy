@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.mystudyapp.data.model.DailyStudyTime
 import com.example.mystudyapp.data.model.LessonProgress
+import com.example.mystudyapp.data.model.StreakCalculator
+import com.example.mystudyapp.data.model.StreakUpdateResult
 import com.example.mystudyapp.data.model.UserProgress
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -17,6 +19,8 @@ object ProgressLocalStore {
     private val memoryStudySeconds = ConcurrentHashMap<String, Long>()
     private val memoryXp = ConcurrentHashMap<String, Long>()
     private val memoryStreak = ConcurrentHashMap<String, Int>()
+    private val memoryLastActiveDate = ConcurrentHashMap<String, String>()
+    private val memoryPopupShownDate = ConcurrentHashMap<String, String>()
 
     fun init(context: Context) {
         if (prefs == null) {
@@ -105,7 +109,63 @@ object ProgressLocalStore {
 
     fun getStreak(uid: String): Int {
         val key = "${uid}_streak"
-        return memoryStreak[key] ?: prefs?.getInt(key, 1) ?: 1
+        return memoryStreak[key] ?: prefs?.getInt(key, 0) ?: 0
+    }
+
+    fun setLastActiveDate(uid: String, dateStr: String) {
+        val key = "${uid}_last_active_date"
+        memoryLastActiveDate[key] = dateStr
+        prefs?.edit()?.putString(key, dateStr)?.apply()
+    }
+
+    fun getLastActiveDate(uid: String): String? {
+        val key = "${uid}_last_active_date"
+        return memoryLastActiveDate[key] ?: prefs?.getString(key, null)
+    }
+
+    fun getEffectiveStreak(uid: String, todayStr: String, yesterdayStr: String): Int {
+        return StreakCalculator.resolveEffectiveStreak(
+            storedStreak = getStreak(uid),
+            lastActiveDate = getLastActiveDate(uid),
+            todayStr = todayStr,
+            yesterdayStr = yesterdayStr
+        )
+    }
+
+    fun hasShownStreakPopupToday(uid: String, todayStr: String): Boolean {
+        val key = "${uid}_streak_popup_date"
+        val shown = memoryPopupShownDate[key] ?: prefs?.getString(key, null)
+        return shown == todayStr
+    }
+
+    fun markStreakPopupShownToday(uid: String, todayStr: String) {
+        val key = "${uid}_streak_popup_date"
+        memoryPopupShownDate[key] = todayStr
+        prefs?.edit()?.putString(key, todayStr)?.apply()
+    }
+
+    fun activateDailyStreakLocal(
+        uid: String,
+        todayStr: String,
+        yesterdayStr: String
+    ): StreakUpdateResult {
+        val currentStreak = getStreak(uid)
+        val lastActiveDate = getLastActiveDate(uid)
+        val longestKey = "${uid}_longest_streak"
+        val longestStreak = prefs?.getInt(longestKey, currentStreak) ?: currentStreak
+
+        val result = StreakCalculator.evaluateStreakForToday(
+            currentStreak = currentStreak,
+            longestStreak = longestStreak,
+            lastActiveDate = lastActiveDate,
+            todayStr = todayStr,
+            yesterdayStr = yesterdayStr
+        )
+
+        setStreak(uid, result.newStreak)
+        setLastActiveDate(uid, todayStr)
+        prefs?.edit()?.putInt(longestKey, result.newLongestStreak)?.apply()
+        return result
     }
 
     fun recordStudyTime(uid: String, secondsToAdd: Long) {
@@ -147,5 +207,15 @@ object ProgressLocalStore {
     fun getAllTimeStudyTime(uid: String): Long {
         val totalKey = "${uid}_total_study_seconds"
         return prefs?.getLong(totalKey, 0L) ?: 0L
+    }
+
+    fun getLastCelebratedLevel(uid: String): Int {
+        val key = "${uid}_last_celebrated_level"
+        return prefs?.getInt(key, -1) ?: -1
+    }
+
+    fun setLastCelebratedLevel(uid: String, level: Int) {
+        val key = "${uid}_last_celebrated_level"
+        prefs?.edit()?.putInt(key, level)?.apply()
     }
 }

@@ -2,6 +2,7 @@ package com.example.mystudyapp.data.repository
 
 import com.example.mystudyapp.data.model.DailyStudyTime
 import com.example.mystudyapp.data.model.LessonProgress
+import com.example.mystudyapp.data.model.StreakUpdateResult
 import com.example.mystudyapp.data.model.UserProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -20,4 +21,5 @@ interface ProgressRepository {
     fun getLast7DaysStudyTime(uid: String): Flow<Result<List<DailyStudyTime>>> = flowOf(Result.success(emptyList()))
     fun getAllTimeStudyTime(uid: String): Flow<Result<Long>> = flowOf(Result.success(0L))
     fun getLearningHistory(uid: String): Flow<Result<List<LessonProgress>>> = flowOf(Result.success(emptyList()))
+    suspend fun syncDailyStreakOnAppOpen(uid: String): StreakUpdateResult = StreakUpdateResult(0, 0, false, false)
 }

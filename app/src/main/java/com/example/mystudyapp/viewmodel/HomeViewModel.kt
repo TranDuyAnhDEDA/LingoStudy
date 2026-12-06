@@ -30,6 +30,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val isAuthenticated: Boolean = true,
     val errorMessage: String? = null,
+    val uid: String = "",
     val isNewUser: Boolean = false,
     val displayName: String = "",
     val avatarId: String = "boy_hoodie",
@@ -39,8 +40,8 @@ data class HomeUiState(
     val levelOrder: Int = 1,
     val currentXp: Int = 0,
     val currentLevelXp: Int = 0,
-    val requiredXp: Int = 200,
-    val nextLevelThresholdXp: Int = 200,
+    val requiredXp: Int = 20,
+    val nextLevelThresholdXp: Int = 20,
     val currentUnitId: String = "unit_b1_1",
     val currentLessonId: String = "",
     val currentLessonTitle: String = "",
@@ -136,8 +137,21 @@ class HomeViewModel(
 
                                     val localXp = com.example.mystudyapp.data.local.ProgressLocalStore.getXp(uid)
                                     val effectiveXp = maxOf(profile.xp.toLong(), localXp).toInt()
-                                    val localStreak = com.example.mystudyapp.data.local.ProgressLocalStore.getStreak(uid)
-                                    val effectiveStreak = maxOf(profile.streak, localStreak)
+                                    val calYesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+                                    val yesterdayStr = sdf.format(calYesterday.time)
+                                    val localEffectiveStreak = com.example.mystudyapp.data.local.ProgressLocalStore
+                                        .getEffectiveStreak(uid, todayStr, yesterdayStr)
+                                    val cloudEffectiveStreak = if (profile.lastActiveDate != null) {
+                                        com.example.mystudyapp.data.model.StreakCalculator.resolveEffectiveStreak(
+                                            storedStreak = profile.streak,
+                                            lastActiveDate = profile.lastActiveDate,
+                                            todayStr = todayStr,
+                                            yesterdayStr = yesterdayStr
+                                        )
+                                    } else {
+                                        profile.streak
+                                    }
+                                    val effectiveStreak = maxOf(cloudEffectiveStreak, localEffectiveStreak)
 
                                     val matchedLevel = levelsList.firstOrNull { it.id == levelId }
                                         ?: levelsList.firstOrNull { effectiveXp < it.xpRequired }
@@ -216,6 +230,7 @@ class HomeViewModel(
                                         isLoading = false,
                                         isAuthenticated = true,
                                         errorMessage = null,
+                                        uid = uid,
                                         isNewUser = isNewUser,
                                         displayName = profile.displayName.ifBlank { "Bạn học viên" },
                                         avatarId = profile.avatarId,

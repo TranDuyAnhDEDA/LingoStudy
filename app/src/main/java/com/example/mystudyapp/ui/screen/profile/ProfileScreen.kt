@@ -97,6 +97,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mystudyapp.ui.component.shared.LingoBottomNav
+import com.example.mystudyapp.ui.component.shared.getStreakTierStyle
 import com.example.mystudyapp.ui.component.shared.rememberWindowInfo
 import com.example.mystudyapp.ui.component.shared.responsiveContentWidth
 import com.example.mystudyapp.ui.theme.LingoBlue
@@ -499,6 +500,7 @@ private fun ProfileStatsCard(
 
     val xpVal = uiState.currentXp
     val streakVal = profile?.streak ?: 0
+    val streakStyle = getStreakTierStyle(streakVal)
     val completedLessonsVal = progress?.completedLessons ?: profile?.totalLessonsCompleted ?: 0
     val studyTimeMins = uiState.totalStudyMinutes
 
@@ -533,8 +535,8 @@ private fun ProfileStatsCard(
 
                     StatColumn(
                         icon = Icons.Default.LocalFireDepartment,
-                        iconTint = Color(0xFFEF4444),
-                        iconBg = Color(0xFFFEE2E2),
+                        iconTint = streakStyle.iconTint,
+                        iconBg = streakStyle.cardBgColor,
                         value = "$streakVal",
                         label = "Ngày liên tiếp",
                         modifier = Modifier.weight(1f)
@@ -593,8 +595,8 @@ private fun ProfileStatsCard(
                 // Col 2: Ngày học liên tiếp
                 StatColumn(
                     icon = Icons.Default.LocalFireDepartment,
-                    iconTint = Color(0xFFEF4444),
-                    iconBg = Color(0xFFFEE2E2),
+                    iconTint = streakStyle.iconTint,
+                    iconBg = streakStyle.cardBgColor,
                     value = "$streakVal",
                     label = "Ngày liên tiếp",
                     modifier = Modifier.weight(1f)

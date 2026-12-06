@@ -95,6 +95,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mystudyapp.ui.component.MascotExpression
 import com.example.mystudyapp.ui.component.MascotView
+import com.example.mystudyapp.ui.component.shared.LevelUpParrotDialog
+import com.example.mystudyapp.ui.component.shared.getStreakTierStyle
 import com.example.mystudyapp.ui.component.shared.rememberWindowInfo
 import com.example.mystudyapp.ui.component.shared.responsiveContentWidth
 import com.example.mystudyapp.ui.screen.profile.LingoAvatarDisplay
@@ -114,6 +116,24 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val windowInfo = rememberWindowInfo()
     var selectedNav by remember { mutableIntStateOf(0) }
+    var levelUpDialogInfo by remember { mutableStateOf<Triple<Int, String, Int>?>(null) }
+
+    LaunchedEffect(uiState.isLoading, uiState.uid, uiState.levelOrder) {
+        if (!uiState.isLoading && uiState.isAuthenticated && uiState.uid.isNotBlank()) {
+            val lastLevel = com.example.mystudyapp.data.local.ProgressLocalStore.getLastCelebratedLevel(uiState.uid)
+            if (lastLevel < 0) {
+                if (uiState.levelOrder >= 2) {
+                    com.example.mystudyapp.data.local.ProgressLocalStore.setLastCelebratedLevel(uiState.uid, uiState.levelOrder)
+                    levelUpDialogInfo = Triple(uiState.levelOrder, uiState.levelName, uiState.currentXp)
+                } else {
+                    com.example.mystudyapp.data.local.ProgressLocalStore.setLastCelebratedLevel(uiState.uid, 1)
+                }
+            } else if (uiState.levelOrder > lastLevel) {
+                com.example.mystudyapp.data.local.ProgressLocalStore.setLastCelebratedLevel(uiState.uid, uiState.levelOrder)
+                levelUpDialogInfo = Triple(uiState.levelOrder, uiState.levelName, uiState.currentXp)
+            }
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -251,6 +271,15 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        levelUpDialogInfo?.let { (newLevel, levelName, totalXp) ->
+            LevelUpParrotDialog(
+                newLevel = newLevel,
+                levelName = levelName,
+                totalXp = totalXp,
+                onDismiss = { levelUpDialogInfo = null }
+            )
         }
     }
 }
@@ -717,7 +746,7 @@ private fun CurrentLevelSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val safeReqXp = requiredXp.coerceAtLeast(100)
+                val safeReqXp = requiredXp.coerceAtLeast(1)
                 val progress = (currentXp.toFloat() / safeReqXp.toFloat()).coerceIn(0f, 1f)
 
                 Box(
@@ -774,6 +803,8 @@ private fun StatisticsRowSection(
         else -> "${todayStudyMinutes}m"
     }
 
+    val streakStyle = getStreakTierStyle(streak)
+
     if (isCompact) {
         Column(
             modifier = Modifier
@@ -799,10 +830,10 @@ private fun StatisticsRowSection(
                 )
                 StatCardMini(
                     icon = Icons.Default.LocalFireDepartment,
-                    iconTint = Color(0xFFDC2626),
+                    iconTint = streakStyle.iconTint,
                     value = "$streak",
                     label = "Ngày liên tiếp",
-                    bgColor = Color(0xFFFEF2F2),
+                    bgColor = streakStyle.cardBgColor,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -856,10 +887,10 @@ private fun StatisticsRowSection(
             )
             StatCardMini(
                 icon = Icons.Default.LocalFireDepartment,
-                iconTint = Color(0xFFDC2626),
+                iconTint = streakStyle.iconTint,
                 value = "$streak",
                 label = "Ngày liên tiếp",
-                bgColor = Color(0xFFFEF2F2),
+                bgColor = streakStyle.cardBgColor,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()

@@ -236,8 +236,24 @@ class ProfileViewModel(
 
                         val localXp = com.example.mystudyapp.data.local.ProgressLocalStore.getXp(uid)
                         val effectiveXp = maxOf(effectiveProfile.xp.toLong(), localXp).toInt()
-                        val localStreak = com.example.mystudyapp.data.local.ProgressLocalStore.getStreak(uid)
-                        val effectiveStreak = maxOf(effectiveProfile.streak, localStreak)
+                        val sdfStreak = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                        val todayStreakStr = sdfStreak.format(java.util.Calendar.getInstance().time)
+                        val yesterdayStreakStr = sdfStreak.format(
+                            java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -1) }.time
+                        )
+                        val localEffectiveStreak = com.example.mystudyapp.data.local.ProgressLocalStore
+                            .getEffectiveStreak(uid, todayStreakStr, yesterdayStreakStr)
+                        val cloudEffectiveStreak = if (effectiveProfile.lastActiveDate != null) {
+                            com.example.mystudyapp.data.model.StreakCalculator.resolveEffectiveStreak(
+                                storedStreak = effectiveProfile.streak,
+                                lastActiveDate = effectiveProfile.lastActiveDate,
+                                todayStr = todayStreakStr,
+                                yesterdayStr = yesterdayStreakStr
+                            )
+                        } else {
+                            effectiveProfile.streak
+                        }
+                        val effectiveStreak = maxOf(cloudEffectiveStreak, localEffectiveStreak)
 
                         val levelInfo = UserLevelCalculator.calculate(
                             effectiveXp,

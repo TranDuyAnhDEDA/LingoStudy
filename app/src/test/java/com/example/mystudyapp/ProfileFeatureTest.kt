@@ -115,8 +115,8 @@ class ProfileFeatureTest {
         assertNotNull(state.profile)
         assertEquals("Alex Learner", state.profile?.displayName)
         assertEquals(450, state.currentXp)
-        assertEquals(300, state.requiredXp)
-        assertEquals("Cấp 3", state.currentLevelName)
+        assertEquals(200, state.requiredXp)
+        assertEquals("Cấp 7", state.currentLevelName)
 
         // Skill Mastery
         assertEquals(80, state.vocabMasteryPct)

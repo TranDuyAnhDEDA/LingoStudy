@@ -14,6 +14,7 @@ data class UserProfile(
     val totalLessonsCompleted: Int = 0,
     val createdAt: Timestamp? = null,
     val lastActiveAt: Timestamp? = null,
+    val lastActiveDate: String? = null,
     val avatarId: String = "boy_hoodie",
     val customAvatarPath: String? = null,
     val phoneNumber: String = "",

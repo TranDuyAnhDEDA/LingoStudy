@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,10 +21,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.mystudyapp.data.local.ProgressLocalStore
 import com.example.mystudyapp.data.model.AuthState
+import com.example.mystudyapp.data.model.StreakUpdateResult
+import com.example.mystudyapp.data.repository.ProgressRepositoryImpl
 import com.example.mystudyapp.ui.component.AppUsageTimeTracker
 import com.example.mystudyapp.ui.component.chatbot.ParrotChatModal
 import com.example.mystudyapp.ui.component.chatbot.ParrotFloatingMascot
+import com.example.mystudyapp.ui.component.shared.StreakCelebrationDialog
 import com.example.mystudyapp.ui.screen.auth.LoginScreen
 import com.example.mystudyapp.ui.screen.auth.RegisterScreen
 import com.example.mystudyapp.ui.screen.auth.VerifyEmailScreen
@@ -135,6 +140,17 @@ fun AppNavigation(
                 AppUsageTimeTracker()
                 val chatbotViewModel: ChatbotViewModel = viewModel(factory = ChatbotViewModelFactory())
                 var showChatModal by remember { mutableStateOf(false) }
+                var streakPopupResult by remember { mutableStateOf<StreakUpdateResult?>(null) }
+
+                LaunchedEffect(user.uid) {
+                    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                    val todayStr = sdf.format(java.util.Calendar.getInstance().time)
+                    val result = ProgressRepositoryImpl().syncDailyStreakOnAppOpen(user.uid)
+                    if (result.newStreak > 0 && !ProgressLocalStore.hasShownStreakPopupToday(user.uid, todayStr)) {
+                        ProgressLocalStore.markStreakPopupShownToday(user.uid, todayStr)
+                        streakPopupResult = result
+                    }
+                }
 
                 Box(modifier = Modifier.fillMaxSize()) {
                 NavHost(navController = navController, startDestination = "home") {
@@ -312,6 +328,14 @@ fun AppNavigation(
                 ParrotChatModal(
                     viewModel = chatbotViewModel,
                     onDismiss = { showChatModal = false }
+                )
+            }
+
+            streakPopupResult?.let { result ->
+                StreakCelebrationDialog(
+                    streak = result.newStreak,
+                    wasResetAfterMiss = result.wasResetAfterMiss,
+                    onDismiss = { streakPopupResult = null }
                 )
             }
         }

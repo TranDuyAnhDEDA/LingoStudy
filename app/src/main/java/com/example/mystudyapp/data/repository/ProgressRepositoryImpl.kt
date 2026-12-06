@@ -11,6 +11,8 @@ import com.example.mystudyapp.data.mapper.toUserProgress
 import com.example.mystudyapp.data.mapper.toUserProfile
 import com.example.mystudyapp.data.model.DailyStudyTime
 import com.example.mystudyapp.data.model.LessonProgress
+import com.example.mystudyapp.data.model.StreakCalculator
+import com.example.mystudyapp.data.model.StreakUpdateResult
 import com.example.mystudyapp.data.model.UserProgress
 import com.example.mystudyapp.data.seed.BeginnerCurriculumData
 import com.google.firebase.firestore.FieldValue
@@ -524,60 +526,62 @@ class ProgressRepositoryImpl(
             }
     }
 
-    private suspend fun checkAndUpdateStreak(uid: String) {
-        if (uid.isBlank()) return
-        try {
+    override suspend fun syncDailyStreakOnAppOpen(uid: String): StreakUpdateResult {
+        return checkAndUpdateStreak(uid)
+    }
+
+    private suspend fun checkAndUpdateStreak(uid: String): StreakUpdateResult {
+        if (uid.isBlank()) return StreakUpdateResult(0, 0, false, false)
+
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val todayStr = sdf.format(Calendar.getInstance().time)
+        val yesterdayStr = sdf.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.time)
+
+        return try {
             val userRef = firestore.collection("users").document(uid)
             val userSnap = userRef.get().await()
-            val userProfile = userSnap.toUserProfile() ?: return
+            val userProfile = userSnap.toUserProfile()
 
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val now = Calendar.getInstance()
-            val todayStr = sdf.format(now.time)
-
-            val calYesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-            val yesterdayStr = sdf.format(calYesterday.time)
+            if (userProfile == null) {
+                return com.example.mystudyapp.data.local.ProgressLocalStore.activateDailyStreakLocal(
+                    uid, todayStr, yesterdayStr
+                )
+            }
 
             val lastActiveDate = userSnap.getString("lastActiveDate")
+                ?: com.example.mystudyapp.data.local.ProgressLocalStore.getLastActiveDate(uid)
             val currentStreak = userProfile.streak
             val longestStreak = userProfile.longestStreak
 
-            if (lastActiveDate == todayStr) {
-                if (currentStreak == 0) {
-                    userRef.set(
-                        mapOf(
-                            "streak" to 1,
-                            "longestStreak" to maxOf(longestStreak, 1),
-                            "lastActiveDate" to todayStr
-                        ),
-                        SetOptions.merge()
-                    ).await()
-                }
-            } else if (lastActiveDate == yesterdayStr) {
-                val newStreak = currentStreak + 1
-                val newLongest = maxOf(longestStreak, newStreak)
+            val eval = StreakCalculator.evaluateStreakForToday(
+                currentStreak = currentStreak,
+                longestStreak = longestStreak,
+                lastActiveDate = lastActiveDate,
+                todayStr = todayStr,
+                yesterdayStr = yesterdayStr
+            )
+
+            // Sync to local store immediately
+            com.example.mystudyapp.data.local.ProgressLocalStore.setStreak(uid, eval.newStreak)
+            com.example.mystudyapp.data.local.ProgressLocalStore.setLastActiveDate(uid, todayStr)
+
+            if (eval.didIncrementOrStartToday || lastActiveDate != todayStr) {
                 userRef.set(
                     mapOf(
-                        "streak" to newStreak,
-                        "longestStreak" to newLongest,
-                        "lastActiveDate" to todayStr
-                    ),
-                    SetOptions.merge()
-                ).await()
-            } else {
-                val newStreak = 1
-                val newLongest = maxOf(longestStreak, 1)
-                userRef.set(
-                    mapOf(
-                        "streak" to newStreak,
-                        "longestStreak" to newLongest,
+                        "streak" to eval.newStreak,
+                        "longestStreak" to eval.newLongestStreak,
                         "lastActiveDate" to todayStr
                     ),
                     SetOptions.merge()
                 ).await()
             }
+
+            eval
         } catch (e: Exception) {
-            // Ignore streak update failure
+            // Offline fallback: evaluate streak accurately using local date
+            com.example.mystudyapp.data.local.ProgressLocalStore.activateDailyStreakLocal(
+                uid, todayStr, yesterdayStr
+            )
         }
     }
 }

@@ -1,6 +1,9 @@
 package com.example.mystudyapp.ui.screen.video
 
+import android.content.Context
+import android.media.MediaMetadataRetriever
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +31,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FlightTakeoff
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,12 +49,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +79,53 @@ import com.example.mystudyapp.ui.theme.LingoBlue
 import com.example.mystudyapp.viewmodel.VideoContentState
 import com.example.mystudyapp.viewmodel.VideoViewModel
 import com.example.mystudyapp.viewmodel.VideoViewModelFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+
+private val thumbnailMemoryCache = ConcurrentHashMap<String, ImageBitmap>()
+
+private suspend fun loadVideoAssetThumbnail(
+    context: Context,
+    videoUrl: String
+): ImageBitmap? {
+    if (!videoUrl.startsWith("asset:///")) return null
+    thumbnailMemoryCache[videoUrl]?.let { return it }
+
+    val assetPath = videoUrl.removePrefix("asset:///")
+    return withContext(Dispatchers.IO) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            context.assets.openFd(assetPath).use { afd ->
+                retriever.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
+            val frame = retriever.getFrameAtTime(15_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: retriever.getFrameAtTime(2_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            frame?.asImageBitmap()?.also { bitmap ->
+                thumbnailMemoryCache[videoUrl] = bitmap
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+}
+
+private fun categoryIllustrationIcon(category: VideoCategory): ImageVector {
+    return when (category) {
+        VideoCategory.DAILY_CONVERSATION -> Icons.Default.Forum
+        VideoCategory.TRAVEL -> Icons.Default.FlightTakeoff
+        VideoCategory.WORK -> Icons.Default.Work
+        VideoCategory.LIFESTYLE -> Icons.Default.WbSunny
+        VideoCategory.MOVIES_ANIMATION -> Icons.Default.Movie
+        VideoCategory.NEWS -> Icons.Default.Newspaper
+        VideoCategory.FOR_BEGINNERS -> Icons.Default.School
+    }
+}
 
 @Composable
 fun VideoScreen(
@@ -451,6 +514,16 @@ private fun VideoLessonCard(
     thumbnailHeight: Dp,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val thumbnailBitmap by produceState<ImageBitmap?>(
+        initialValue = thumbnailMemoryCache[video.videoUrl],
+        key1 = video.videoUrl
+    ) {
+        if (value == null && video.videoUrl.startsWith("asset:///")) {
+            value = loadVideoAssetThumbnail(context, video.videoUrl)
+        }
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -465,7 +538,7 @@ private fun VideoLessonCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Thumbnail
+            // Thumbnail (Real extracted video frame or themed category illustration)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -480,23 +553,47 @@ private fun VideoLessonCard(
                         )
                     )
             ) {
-                // Subtle decorative shapes
-                Box(
-                    modifier = Modifier
-                        .size(90.dp)
-                        .align(Alignment.TopEnd)
-                        .offset(x = 22.dp, y = (-22).dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.14f))
-                )
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .align(Alignment.BottomStart)
-                        .offset(x = (-16).dp, y = 16.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
-                )
+                if (thumbnailBitmap != null) {
+                    Image(
+                        bitmap = thumbnailBitmap!!,
+                        contentDescription = video.titleVi.ifBlank { video.title },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    // Subtle scrim for badge & play button readability
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.18f))
+                    )
+                } else {
+                    // Subtle decorative shapes + thematic category watermark
+                    Box(
+                        modifier = Modifier
+                            .size(90.dp)
+                            .align(Alignment.TopEnd)
+                            .offset(x = 22.dp, y = (-22).dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-16).dp, y = 16.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                    )
+                    Icon(
+                        imageVector = categoryIllustrationIcon(video.category),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.22f),
+                        modifier = Modifier
+                            .size(72.dp)
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 14.dp, bottom = 10.dp)
+                    )
+                }
 
                 // Center Play Indicator
                 Surface(
@@ -554,27 +651,16 @@ private fun VideoLessonCard(
                 }
             }
 
-            // Title & short description
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = video.titleVi.ifBlank { video.title },
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 22.sp
-                )
-
-                Text(
-                    text = video.descriptionVi.ifBlank { video.description },
-                    fontSize = 13.sp,
-                    color = Color(0xFF64748B),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 18.sp
-                )
-            }
+            // Concise Title (long description removed for clean card layout)
+            Text(
+                text = video.titleVi.ifBlank { video.title },
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 21.sp
+            )
 
             // Bottom metadata: Category + Level
             Row(
